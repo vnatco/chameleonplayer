@@ -10,7 +10,6 @@
   let { show, onlibrary }: { show: boolean; onlibrary: () => void } = $props();
 
   const vol = $derived(app.status?.volume ?? 0);
-  const large = $derived(app.ui.size === "large");
 
   function wheel(e: WheelEvent) {
     e.preventDefault();
@@ -27,9 +26,6 @@
     <div class="who">
       <div class="title ellipsis">{app.now?.title ?? "Nothing Playing"}</div>
       <div class="artist ellipsis">{app.now?.artist ?? ""}</div>
-      {#if large && app.now?.album}
-        <div class="album ellipsis">{app.now.album}{app.now.year ? ` · ${app.now.year}` : ""}</div>
-      {/if}
     </div>
     <div class="caps">
       <button class="ib" onclick={onlibrary} aria-label="Open Library" title="Library (L)"><Icon name="library" /></button>
@@ -123,11 +119,6 @@
   }
   .artist {
     font-size: clamp(12px, 3.7cqw, 17px);
-    color: var(--ch-text-subtle);
-    margin-top: 2px;
-  }
-  .album {
-    font-size: 13px;
     color: var(--ch-text-subtle);
     margin-top: 2px;
   }

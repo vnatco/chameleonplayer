@@ -19,22 +19,22 @@ import {
 } from "./api";
 import { PaletteDriver, prepare } from "./palette";
 
-export type Size = "mini" | "normal" | "large";
+export type Size = "mini" | "normal";
 export type Mode = "player" | "library";
 export type BackTab = "info" | "queue" | "edit" | "settings";
 export type LibView = "albums" | "album" | "artists" | "songs" | "genres" | "queue" | "missing" | "settings";
 
 /** Cover edge length and glow margin per size (spec B). */
-export const SIZES: Record<Size, number> = { mini: 160, normal: 360, large: 640 };
-export const MARGINS: Record<Size, number> = { mini: 40, normal: 80, large: 110 };
-/** Glow reach multiplier per size (--gs). Large is held back so its glow
- * fades out inside the 110 px around the cover (see PLAYER_WIN). */
-export const REACH: Record<Size, number> = { mini: 0.42, normal: 1, large: 0.9 };
-/** The player window is fixed at the largest sleeve plus its margin, so size
- * changes are pure CSS and never resize the OS window. It can't grow: at 125%
- * display scaling on a 1080p screen, Windows caps a window at about 873
- * logical px, so 860 is already close to the limit. */
-export const PLAYER_WIN = SIZES.large + 2 * MARGINS.large;
+export const SIZES: Record<Size, number> = { mini: 160, normal: 360 };
+export const MARGINS: Record<Size, number> = { mini: 40, normal: 80 };
+/** Glow reach multiplier per size (--gs). */
+export const REACH: Record<Size, number> = { mini: 0.42, normal: 1 };
+/** The player window is a fixed transparent square with the cover centered,
+ * so size changes are pure CSS and never resize the OS window. The glow fades
+ * out in the room between the cover and the window edge (250 px at Normal).
+ * The window is moved by our own drag (`window_drag`), which lets that room
+ * hang off the screen so the cover can reach every edge. */
+export const PLAYER_WIN = 860;
 export const LIB_DEFAULT = { w: 1200, h: 800 };
 /** Smallest believable saved library size: anything less is junk (a
  * minimized window is 160 x 28), and the default is used instead. Snap
@@ -216,7 +216,8 @@ class AppState {
 
   loadUi(raw: Record<string, unknown>) {
     const ui = { ...DEFAULT_UI, ...(raw as Partial<UiSettings>) };
-    if (!["mini", "normal", "large"].includes(ui.size)) ui.size = "normal";
+    // Large was removed in 1.0.6; anything unknown falls back to Normal.
+    if (!["mini", "normal"].includes(ui.size)) ui.size = "normal";
     // v2: Always on Top became opt-in.
     if ((ui.v ?? 1) < 2) {
       ui.onTop = false;
@@ -486,9 +487,9 @@ class AppState {
     this.applyPalette(this.anim ? 560 : 200);
   }
 
-  /** Step through Mini, Normal, Large (dir +1 grows, -1 shrinks). */
+  /** Step between Mini and Normal (dir +1 grows, -1 shrinks). */
   stepSize(dir: 1 | -1, wrap = false) {
-    const order: Size[] = ["mini", "normal", "large"];
+    const order: Size[] = ["mini", "normal"];
     let i = order.indexOf(this.ui.size) + dir;
     if (wrap) i = (i + order.length) % order.length;
     if (i < 0 || i >= order.length) return;

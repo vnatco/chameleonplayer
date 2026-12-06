@@ -6,7 +6,7 @@ A cover-first music player for Windows. The album cover is the player, and the w
 
 ## Features
 
-- **The window is the record sleeve.** Idle is pure artwork. Hover brings minimal controls, flipping (F) shows the back of the sleeve (Now Playing, Up Next, Edit, Settings), and the library (L) grows out of the cover. Mini, Normal and Large sizes; always on top optional.
+- **The window is the record sleeve.** Idle is pure artwork. Hover brings minimal controls, flipping (F) shows the back of the sleeve (Now Playing, Up Next, Edit, Settings), and the library (L) grows out of the cover. Mini and Normal sizes; always on top optional.
 - **Ambient glow.** Each edge of the cover lights the desktop in its own colors, sampled in three segments per side. It breathes while paused, can pulse with the bass, dips during the flip, and cross-fades with every track.
 - **Chameleon colors.** A palette is computed once per cover: surfaces from its dominant hue, an accent from its most vibrant color, text checked against WCAG contrast (7:1, accent 4.5:1). Palettes cross-fade in linear light, so colors never pass through mud. A strength setting runs from subtle to full chameleon.
 - **Music library.** Add folders; they are scanned in parallel, kept up to date automatically, and rescanned incrementally. Unplugged drives keep their songs.

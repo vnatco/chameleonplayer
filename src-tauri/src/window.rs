@@ -103,10 +103,15 @@ fn cursor_in_window(window: &WebviewWindow) -> Option<(f64, f64)> {
     }
 }
 
+/// Whether the primary button is held. GetAsyncKeyState reads physical
+/// buttons, so with the buttons swapped in Windows settings the primary one
+/// is VK_RBUTTON.
 #[cfg(windows)]
 fn mouse_button_down() -> bool {
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
-    unsafe { (GetAsyncKeyState(VK_LBUTTON.0 as i32) as u16 & 0x8000) != 0 }
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SWAPBUTTON};
+    let vk = if unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0 { VK_RBUTTON } else { VK_LBUTTON };
+    unsafe { (GetAsyncKeyState(vk.0 as i32) as u16 & 0x8000) != 0 }
 }
 
 #[cfg(not(windows))]
@@ -247,6 +252,71 @@ pub fn window_glide(window: WebviewWindow, x: f64, y: f64, ms: u64) -> Res<()> {
         })
         .map_err(|e| format!("Can't move window: {e}"))?;
     Ok(())
+}
+
+/// Move the player window with the cursor until the left button is released.
+///
+/// Windows' own move loop (`start_dragging`) keeps a window's top edge on the
+/// screen. The player window is a transparent square with the cover in the
+/// middle, so that stopped the cover 250 px (Normal) or 350 px (Mini) below
+/// the top of the screen. This loop places the window under the cursor once
+/// per display frame instead, with no such limit. The cover can't be lost:
+/// the cursor holds it and never leaves the screen.
+#[tauri::command]
+pub fn window_drag(window: WebviewWindow) -> Res<()> {
+    #[cfg(windows)]
+    {
+        use std::sync::atomic::Ordering;
+        use windows::Win32::Foundation::{HWND, POINT, RECT};
+        use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect, SetWindowPos, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER};
+
+        let gen = MOVE_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
+        let cursor = || {
+            let mut p = POINT::default();
+            unsafe { GetCursorPos(&mut p) }.map(|_| p)
+        };
+        let rect = |h: isize| {
+            let mut r = RECT::default();
+            unsafe { GetWindowRect(HWND(h as _), &mut r) }.map(|_| r)
+        };
+        let p = cursor().map_err(|e| format!("Can't move window: {e}"))?;
+        let r = rect(hwnd).map_err(|e| format!("Can't move window: {e}"))?;
+        // The grab point as a fraction of the window, so the same spot of the
+        // cover stays under the cursor when a monitor with another scale
+        // factor resizes the window mid-drag.
+        let fx = (p.x - r.left) as f64 / (r.right - r.left).max(1) as f64;
+        let fy = (p.y - r.top) as f64 / (r.bottom - r.top).max(1) as f64;
+        std::thread::Builder::new()
+            .name("window-drag".into())
+            .spawn(move || {
+                // A newer move (glide, frame change, another drag) takes over.
+                while MOVE_GEN.load(Ordering::SeqCst) == gen && mouse_button_down() {
+                    match (cursor(), rect(hwnd)) {
+                        (Ok(p), Ok(r)) => {
+                            let x = p.x - (fx * (r.right - r.left) as f64).round() as i32;
+                            let y = p.y - (fy * (r.bottom - r.top) as f64).round() as i32;
+                            if (x, y) != (r.left, r.top) {
+                                // Async, like the glide: never wait on the UI thread.
+                                if let Err(e) = unsafe { SetWindowPos(HWND(hwnd as _), None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS) } {
+                                    log::warn!("window drag step failed: {e}");
+                                    return;
+                                }
+                            }
+                        }
+                        (Err(e), _) | (_, Err(e)) => {
+                            log::warn!("window drag stopped: {e}");
+                            return;
+                        }
+                    }
+                    wait_frame();
+                }
+            })
+            .map_err(|e| format!("Can't move window: {e}"))?;
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    window.start_dragging().map_err(|e| e.to_string())
 }
 
 /// Block until the next DWM composition (one display frame).

@@ -334,6 +334,7 @@ export const api = {
   windowFrame: () => invoke<Frame>("window_frame"),
   windowSetFrame: (r: Rect) => invoke<Frame>("window_set_frame", { ...r }),
   windowGlide: (x: number, y: number, ms: number) => invoke<void>("window_glide", { x, y, ms }),
+  windowDrag: () => invoke<void>("window_drag"),
   windowChrome: (library: boolean, mica: boolean) => invoke<void>("window_chrome", { library, mica }),
   windowOnTop: (on: boolean) => invoke<void>("window_set_on_top", { on }),
   windowToggleMaximize: () => invoke<Frame>("window_toggle_maximize"),

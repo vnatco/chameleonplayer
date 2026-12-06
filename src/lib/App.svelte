@@ -295,7 +295,6 @@
         { kind: "label", label: "Window Size" },
         { kind: "item", label: "Mini", hint: "1", checked: app.ui.size === "mini", action: () => app.setSize("mini") },
         { kind: "item", label: "Normal", hint: "2", checked: app.ui.size === "normal", action: () => app.setSize("normal") },
-        { kind: "item", label: "Large", hint: "3", checked: app.ui.size === "large", action: () => app.setSize("large") },
         { kind: "sep" },
         { kind: "item", label: app.flipped ? "Flip to Cover" : "Flip to Back", hint: "F", action: () => app.flip() },
         { kind: "item", label: "Edit Tags", disabled: !hasTrack, action: () => (app.flipped ? (app.backTab = "edit") : app.flip("edit")) },
@@ -439,9 +438,6 @@
         break;
       case "2":
         if (app.mode === "player") app.setSize("normal");
-        break;
-      case "3":
-        if (app.mode === "player") app.setSize("large");
         break;
       default:
         return;

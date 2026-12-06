@@ -5,7 +5,7 @@
 <script lang="ts">
   // The record sleeve: glow, art, hover controls, and the flip to its back.
   import { onMount } from "svelte";
-  import { mono } from "$lib/api";
+  import { api, mono } from "$lib/api";
   import { onProgress } from "$lib/progress";
   import { app, REACH, win } from "$lib/state.svelte";
   import Glow from "$lib/ui/Glow.svelte";
@@ -140,13 +140,16 @@
     poke();
     if (downAt && (e.buttons & 1) && Math.hypot(e.screenX - downAt.x, e.screenY - downAt.y) > 3) {
       downAt = null;
-      win.startDragging().catch((err) => console.warn("drag failed", err));
+      // Our own drag: Windows' move loop won't let the window's top go above
+      // the screen, which stopped the cover far below it (the transparent
+      // room above the cover hit the edge first).
+      app.guard(api.windowDrag());
     }
   }
   function dblclick(e: MouseEvent) {
     if (inLibrary || flipped) return;
     if ((e.target as HTMLElement).closest("button, input, [role=slider]")) return;
-    // Mini -> Normal -> Large -> Mini.
+    // Toggles Mini and Normal.
     app.stepSize(1, true);
   }
   // Ctrl + wheel resizes the sleeve.

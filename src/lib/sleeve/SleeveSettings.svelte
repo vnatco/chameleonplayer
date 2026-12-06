@@ -37,7 +37,6 @@
         options={[
           ["mini", "Mini"],
           ["normal", "Normal"],
-          ["large", "Large"],
         ] as [Size, string][]}
         value={app.ui.size}
         onchange={(v) => app.setSize(v)}

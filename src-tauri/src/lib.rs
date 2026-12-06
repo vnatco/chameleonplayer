@@ -90,6 +90,7 @@ pub fn run() {
             window::window_frame,
             window::window_set_frame,
             window::window_glide,
+            window::window_drag,
             window::window_chrome,
             window::window_set_on_top,
             window::window_toggle_maximize,
